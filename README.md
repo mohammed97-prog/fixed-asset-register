@@ -4,8 +4,10 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-Work in progress. The depreciation logic is done and tested. The Flutter
-screens are being added over the next days.
+The depreciation and reporting logic is finished: 11 unit tests cover it and
+pass with the plain Dart SDK. The Flutter screens are not built yet, so there
+is no app to open today; the library is used from Dart, as in
+`example/main.dart`.
 
 ## What works now
 
@@ -21,6 +23,12 @@ screens are being added over the next days.
   with totals, as a fixed width text table
 - Depreciation schedule per asset, and a CSV export of it for the finance team
 - Gain or loss on disposal, measured against the book value on the sale date
+
+## Run it
+
+```
+dart run example/main.dart
+```
 
 ## Run the tests
 
