@@ -5,9 +5,12 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 ## Status
 
 The depreciation and reporting logic is finished: 11 unit tests cover it and
-pass with the plain Dart SDK. The Flutter screens are not built yet, so there
-is no app to open today; the library is used from Dart, as in
-`example/main.dart`.
+pass with the plain Dart SDK. The Flutter app on top of it is built and runs:
+the three tabs below were built and opened in a browser from this source, and
+the add asset dialog was used.
+
+The register lives in memory, so assets entered in the app last until the app
+closes.
 
 ## What works now
 
@@ -24,10 +27,31 @@ is no app to open today; the library is used from Dart, as in
 - Depreciation schedule per asset, and a CSV export of it for the finance team
 - Gain or loss on disposal, measured against the book value on the sale date
 
-## Run it
+## The app
+
+Three tabs:
+
+- **Assets** adds, edits and removes assets and shows the totals for cost,
+  depreciation to date and net book value. The dialog takes the code, the name,
+  the cost, the salvage value, the useful life in months, the date the asset
+  was bought and the method, with the yearly rate for reducing balance.
+- **Register** shows the register at any date you pick, with a total line, and
+  the fixed width report text with a copy button.
+- **Schedule** shows the month by month depreciation of one asset, its CSV with
+  a copy button, and what selling it on a chosen date for the proceeds you type
+  leaves against the book value.
+
+A link ending in `#register` or `#schedule` opens the app on that tab.
+
+## Run the app
+
+The app code lives in `lib/`; the repository keeps no generated platform
+folders. Create a runner for your platform once, then run:
 
 ```
-dart run example/main.dart
+flutter pub get
+flutter create --platforms=web .
+flutter run -d chrome
 ```
 
 ## Run the tests
@@ -38,10 +62,11 @@ dart test
 ```
 
 The logic in `lib/src` has no Flutter dependency, so the tests run with the
-plain Dart SDK.
+plain Dart SDK. `example/main.dart` uses the same library from a plain Dart
+program.
 
 ## Planned
 
-- Flutter UI to add assets and show the register
 - Posting the monthly depreciation to the general ledger
 - Transfers of assets between branches
+- Local storage for the register
