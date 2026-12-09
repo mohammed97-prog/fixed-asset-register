@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../format.dart';
 import '../src/asset.dart';
+import '../src/depreciation.dart';
 
 /// The assets in the register, with the totals the finance team looks at.
 class AssetsScreen extends StatelessWidget {
@@ -57,6 +58,7 @@ class AssetsScreen extends StatelessWidget {
         for (var i = 0; i < state.assets.length; i++)
           _AssetTile(
             asset: state.assets[i],
+            asOf: state.asOf,
             netBookValue: state.netBookValueOf(state.assets[i]),
             onEdit: () => _openDialog(context, index: i),
             onDelete: () => state.removeAsset(i),
@@ -121,12 +123,14 @@ class _Stat extends StatelessWidget {
 class _AssetTile extends StatelessWidget {
   const _AssetTile({
     required this.asset,
+    required this.asOf,
     required this.netBookValue,
     required this.onEdit,
     required this.onDelete,
   });
 
   final FixedAsset asset;
+  final DateTime asOf;
   final double netBookValue;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -137,14 +141,21 @@ class _AssetTile extends StatelessWidget {
     final method = asset.method == DepreciationMethod.straightLine
         ? 'Straight line'
         : 'Reducing balance at ${asset.annualRatePercent.toStringAsFixed(1)}%';
+    final firstOfMonth = DateTime(asOf.year, asOf.month, 1);
+    final charged = depreciationSchedule(asset)
+        .where((row) => !row.period.isAfter(firstOfMonth))
+        .length;
+    final fullyCharged = netBookValue <= asset.salvageValue + 0.005;
+    final progress = fullyCharged
+        ? 'fully depreciated'
+        : '$charged of ${asset.usefulLifeMonths} months charged';
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: onEdit,
         title: Text('${asset.code}  ${asset.name}'),
         subtitle: Text(
-          '$method · ${asset.usefulLifeMonths} months · '
-          'bought ${shortDate(asset.acquired)}',
+          '$method · $progress · bought ${shortDate(asset.acquired)}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
