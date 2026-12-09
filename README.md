@@ -32,7 +32,9 @@ closes.
 Three tabs:
 
 - **Assets** adds, edits and removes assets and shows the totals for cost,
-  depreciation to date and net book value. The dialog takes the code, the name,
+  depreciation to date and net book value. Each row says how many of the
+  asset's months have been charged by the date shown, or that the asset is
+  fully depreciated. The dialog takes the code, the name,
   the cost, the salvage value, the useful life in months, the date the asset
   was bought and the method, with the yearly rate for reducing balance.
 - **Register** shows the register at any date you pick, with a total line, and
