@@ -43,6 +43,7 @@ class AppState extends ChangeNotifier {
   }
 
   final List<FixedAsset> _assets = [];
+  final List<DisposalRecord> _disposals = [];
 
   List<FixedAsset> get assets => List.unmodifiable(_assets);
 
@@ -65,6 +66,20 @@ class AppState extends ChangeNotifier {
   void removeAsset(int index) {
     _assets.removeAt(index);
     notifyListeners();
+  }
+
+  /// Assets sold, newest last, kept so the register shows what has left it.
+  List<DisposalRecord> get disposals => List.unmodifiable(_disposals);
+
+  /// Records the sale of the asset at [index] and takes it out of the
+  /// register. The book value is the one on [soldOn], so the gain or loss is
+  /// the figure for that day.
+  DisposalRecord disposeAsset(int index, double proceeds, DateTime soldOn) {
+    final record = disposalRecord(_assets[index], proceeds, soldOn);
+    _disposals.add(record);
+    _assets.removeAt(index);
+    notifyListeners();
+    return record;
   }
 
   void setAsOf(DateTime date) {
