@@ -13,6 +13,15 @@ class AssetsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Adding, editing or selling an asset changes the register, so the screen
+    // listens to the state instead of waiting for the shell to rebuild.
+    return AnimatedBuilder(
+      animation: state,
+      builder: (context, _) => _list(context),
+    );
+  }
+
+  Widget _list(BuildContext context) {
     final report = state.report;
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -62,14 +71,138 @@ class AssetsScreen extends StatelessWidget {
             netBookValue: state.netBookValueOf(state.assets[i]),
             onEdit: () => _openDialog(context, index: i),
             onDelete: () => state.removeAsset(i),
+            onDispose: () => _disposeDialog(context, index: i),
           ),
         if (state.assets.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(child: Text('No assets in the register yet.')),
           ),
+        if (state.disposals.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Sold from the register',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'The book value on the sale date, what it sold for and the '
+                    'gain or loss, the way the disposal is recorded.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  for (final record in state.disposals)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${record.code}  ${record.name}'),
+                      subtitle: Text(
+                        'Sold ${shortDate(record.soldOn)} · book value '
+                        '${money(record.bookValue)} · proceeds '
+                        '${money(record.proceeds)}',
+                      ),
+                      trailing: Text(
+                        '${record.isLoss ? 'Loss' : 'Gain'} '
+                        '${money(record.gain.abs())}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: record.isLoss
+                              ? Theme.of(context).colorScheme.error
+                              : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
+  }
+
+  Future<void> _disposeDialog(BuildContext context, {required int index}) async {
+    final asset = state.assets[index];
+    final messenger = ScaffoldMessenger.of(context);
+    final proceeds = TextEditingController();
+    var soldOn = state.asOf;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Sell ${asset.code}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Book value at ${shortDate(soldOn)}: '
+                '${money(netBookValueAt(asset, soldOn))}',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: proceeds,
+                decoration: const InputDecoration(
+                  labelText: 'Proceeds',
+                  isDense: true,
+                ),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setDialogState(() {}),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('Sold on ${shortDate(soldOn)}'),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: soldOn,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => soldOn = picked);
+                      }
+                    },
+                    child: const Text('Change date'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sell asset'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (result != true) return;
+    final value = double.tryParse(proceeds.text.replaceAll(',', '').trim());
+    if (value == null || value < 0) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Enter the amount it sold for')));
+      return;
+    }
+    final record = state.disposeAsset(index, value, soldOn);
+    messenger.showSnackBar(SnackBar(
+      content: Text('${record.code} sold: '
+          '${record.isLoss ? 'loss' : 'gain'} ${money(record.gain.abs())}'),
+    ));
   }
 
   Future<void> _openDialog(BuildContext context, {int? index}) async {
@@ -127,6 +260,7 @@ class _AssetTile extends StatelessWidget {
     required this.netBookValue,
     required this.onEdit,
     required this.onDelete,
+    required this.onDispose,
   });
 
   final FixedAsset asset;
@@ -134,6 +268,7 @@ class _AssetTile extends StatelessWidget {
   final double netBookValue;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onDispose;
 
   @override
   Widget build(BuildContext context) {
@@ -176,10 +311,12 @@ class _AssetTile extends StatelessWidget {
             PopupMenuButton<String>(
               onSelected: (value) {
                 if (value == 'edit') onEdit();
+                if (value == 'dispose') onDispose();
                 if (value == 'delete') onDelete();
               },
               itemBuilder: (context) => const [
                 PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(value: 'dispose', child: Text('Sell')),
                 PopupMenuItem(value: 'delete', child: Text('Remove')),
               ],
             ),
