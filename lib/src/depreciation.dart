@@ -115,3 +115,45 @@ int _daysHeld(DateTime acquired, DateTime period) {
 }
 
 double _round2(double value) => (value * 100).roundToDouble() / 100;
+
+/// An asset that has left the register, with what it sold for and the gain or
+/// loss against its book value on the sale date.
+class DisposalRecord {
+  const DisposalRecord({
+    required this.code,
+    required this.name,
+    required this.bookValue,
+    required this.proceeds,
+    required this.gain,
+    required this.soldOn,
+  });
+
+  final String code;
+  final String name;
+
+  /// Net book value on the sale date.
+  final double bookValue;
+  final double proceeds;
+
+  /// Proceeds minus book value: positive is a gain, negative a loss.
+  final double gain;
+  final DateTime soldOn;
+
+  bool get isLoss => gain < 0;
+}
+
+/// Works out the disposal of [asset] sold for [proceeds] on [soldOn], the way
+/// the register records it before the asset is taken out.
+DisposalRecord disposalRecord(
+        FixedAsset asset, double proceeds, DateTime soldOn) {
+  if (proceeds < 0) throw ArgumentError('Proceeds cannot be negative');
+  final disposal = disposalOf(asset, proceeds, soldOn);
+  return DisposalRecord(
+    code: asset.code,
+    name: asset.name,
+    bookValue: disposal.bookValue,
+    proceeds: proceeds,
+    gain: disposal.gain,
+    soldOn: DateTime(soldOn.year, soldOn.month, soldOn.day),
+  );
+}
