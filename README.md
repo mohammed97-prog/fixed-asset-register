@@ -37,6 +37,10 @@ Three tabs:
   fully depreciated. The dialog takes the code, the name,
   the cost, the salvage value, the useful life in months, the date the asset
   was bought and the method, with the yearly rate for reducing balance.
+  Selling an asset from a row's menu asks for the proceeds and the sale date,
+  takes the asset out of the register and lists it under "Sold from the
+  register" with its book value on that date, the proceeds and the gain or
+  loss.
 - **Register** shows the register at any date you pick, with a total line, and
   the fixed width report text with a copy button.
 - **Schedule** shows the month by month depreciation of one asset, its CSV with
