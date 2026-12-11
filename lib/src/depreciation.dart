@@ -22,17 +22,21 @@ class DepreciationRow {
 }
 
 /// Monthly depreciation for [asset], one row per month from the month of
-/// acquisition until the life ends or the asset reaches its salvage value.
+/// acquisition until the life ends.
+///
+/// The useful life is a cap, so the schedule always ends with the net book
+/// value equal to the salvage value: the last month of the life absorbs
+/// whatever is still above the salvage value. That matters for reducing
+/// balance, where a rate that is too low for the life would otherwise leave
+/// part of the cost on the books for ever.
 ///
 /// The first month is charged for the days the asset was held, so an asset
 /// bought on the 16th carries roughly half a month. Straight line spreads the
-/// depreciable amount evenly and clears the last of it in the final month, so
-/// the net book value lands on the salvage value. Reducing balance charges a
-/// monthly share of the net book value and stops at the salvage value.
+/// depreciable amount evenly; reducing balance charges a monthly share of the
+/// net book value.
 List<DepreciationRow> depreciationSchedule(FixedAsset asset) {
   final rows = <DepreciationRow>[];
   final start = DateTime(asset.acquired.year, asset.acquired.month, 1);
-  final monthly = asset.depreciableAmount / asset.usefulLifeMonths;
   var netBookValue = asset.cost;
   var accumulated = 0.0;
 
@@ -41,23 +45,11 @@ List<DepreciationRow> depreciationSchedule(FixedAsset asset) {
     final room = netBookValue - asset.salvageValue;
     if (room <= 0) break;
 
-    double charge;
-    switch (asset.method) {
-      case DepreciationMethod.straightLine:
-        charge = month == 1
-            ? monthly * _daysHeld(asset.acquired, period) / _daysInMonth(period)
-            : monthly;
-        if (month == asset.usefulLifeMonths) charge = room;
-        break;
-      case DepreciationMethod.reducingBalance:
-        charge = netBookValue * asset.annualRatePercent / 100 / 12;
-        if (month == 1) {
-          charge =
-              charge * _daysHeld(asset.acquired, period) / _daysInMonth(period);
-        }
-        break;
+    var charge = _fullMonthCharge(asset, netBookValue);
+    if (month == 1) {
+      charge = charge * _daysHeld(asset.acquired, period) / _daysInMonth(period);
     }
-
+    if (month == asset.usefulLifeMonths) charge = room;
     if (charge > room) charge = room;
     charge = _round2(charge);
     netBookValue = _round2(netBookValue - charge);
@@ -73,8 +65,18 @@ List<DepreciationRow> depreciationSchedule(FixedAsset asset) {
   return rows;
 }
 
-/// Net book value of [asset] at the end of [asOf], before any depreciation
-/// for a later month.
+/// Charge for a whole month before any part month adjustment.
+double _fullMonthCharge(FixedAsset asset, double netBookValue) {
+  switch (asset.method) {
+    case DepreciationMethod.straightLine:
+      return asset.depreciableAmount / asset.usefulLifeMonths;
+    case DepreciationMethod.reducingBalance:
+      return netBookValue * asset.annualRatePercent / 100 / 12;
+  }
+}
+
+/// Net book value of [asset] at the end of the month of [asOf], which is the
+/// figure the register and the reports carry for that month.
 double netBookValueAt(FixedAsset asset, DateTime asOf) {
   var value = asset.cost;
   for (final row in depreciationSchedule(asset)) {
@@ -82,6 +84,33 @@ double netBookValueAt(FixedAsset asset, DateTime asOf) {
     value = row.netBookValue;
   }
   return value;
+}
+
+/// Net book value of [asset] on the day [on], with the month of [on] charged
+/// only for the days held. A sale on the 2nd of a month carries two days of
+/// that month, the same way the month of acquisition carries the days from
+/// the purchase date. On the last day of a month this equals
+/// [netBookValueAt] for that month.
+double bookValueOnDate(FixedAsset asset, DateTime on) {
+  final rows = depreciationSchedule(asset);
+  final start = DateTime(asset.acquired.year, asset.acquired.month, 1);
+  if (on.isBefore(asset.acquired)) return asset.cost;
+  if (rows.isEmpty) return asset.cost;
+  final monthsIn = (on.year - start.year) * 12 + (on.month - start.month) + 1;
+  if (monthsIn > rows.length) return rows.last.netBookValue;
+  if (monthsIn < 1) return asset.cost;
+
+  final previous = monthsIn == 1 ? asset.cost : rows[monthsIn - 2].netBookValue;
+  final room = previous - asset.salvageValue;
+  if (room <= 0) return previous;
+
+  final period = rows[monthsIn - 1].period;
+  final fromDay = monthsIn == 1 ? asset.acquired.day : 1;
+  final days = on.day - fromDay + 1;
+  var charge = _fullMonthCharge(asset, previous) * days / _daysInMonth(period);
+  if (monthsIn == asset.usefulLifeMonths) charge = room;
+  if (charge > room) charge = room;
+  return _round2(previous - _round2(charge));
 }
 
 /// Result of selling an asset: the book value on the sale date, the money
@@ -99,7 +128,7 @@ class Disposal {
 }
 
 Disposal disposalOf(FixedAsset asset, double proceeds, DateTime soldOn) {
-  final bookValue = netBookValueAt(asset, soldOn);
+  final bookValue = bookValueOnDate(asset, soldOn);
   return Disposal(
     bookValue: bookValue,
     proceeds: proceeds,
@@ -131,7 +160,8 @@ class DisposalRecord {
   final String code;
   final String name;
 
-  /// Net book value on the sale date.
+  /// Net book value on the sale date, with the sale month charged for the
+  /// days the asset was held.
   final double bookValue;
   final double proceeds;
 
