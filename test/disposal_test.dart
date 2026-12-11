@@ -15,25 +15,26 @@ FixedAsset van() => FixedAsset(
 void main() {
   test('selling above book value is a gain', () {
     final record = disposalRecord(van(), 115000, DateTime(2026, 6, 1));
-    // Six months charged at 1,800 a month leaves 109,200 on the books.
-    expect(record.bookValue, 109200);
-    expect(record.gain, 5800);
+    // Five full months at 1,800 plus one day of June, 60, leaves 110,940.
+    expect(record.bookValue, 110940);
+    expect(record.gain, 4060);
     expect(record.isLoss, isFalse);
     expect(record.code, 'FA-001');
   });
 
   test('selling below book value is a loss', () {
     final record = disposalRecord(van(), 100000, DateTime(2026, 6, 1));
-    expect(record.gain, -9200);
+    expect(record.gain, -10940);
     expect(record.isLoss, isTrue);
   });
 
   test('the book value is the one on the sale date', () {
     final early = disposalRecord(van(), 0, DateTime(2026, 2, 1));
     final late = disposalRecord(van(), 0, DateTime(2026, 11, 1));
-    expect(early.bookValue, 116400);
-    // Eleven months charged by November: 120,000 - 11 * 1,800.
-    expect(late.bookValue, 100200);
+    // January plus one day of February.
+    expect(early.bookValue, 118135.71);
+    // Ten months to October plus one day of November.
+    expect(late.bookValue, 101940);
     expect(late.bookValue, lessThan(early.bookValue));
   });
 
@@ -59,7 +60,7 @@ void main() {
     expect(state.assets.map((a) => a.code), isNot(contains(asset.code)));
     expect(state.disposals.length, 1);
     expect(state.disposals.single.code, asset.code);
-    expect(record.bookValue, netBookValueAt(asset, soldOn));
+    expect(record.bookValue, bookValueOnDate(asset, soldOn));
     expect(record.gain, 130000 - record.bookValue);
     expect(state.report.totalCost,
         state.assets.fold(0.0, (sum, a) => sum + a.cost));
