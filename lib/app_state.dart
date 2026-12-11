@@ -51,7 +51,9 @@ class AppState extends ChangeNotifier {
 
   RegisterReport get report => registerReport(_assets, asOf);
 
-  double netBookValueOf(FixedAsset asset) => netBookValueAt(asset, asOf);
+  /// Book value on the date the register is shown at, so a sale today
+  /// matches the figure on the row.
+  double netBookValueOf(FixedAsset asset) => bookValueOnDate(asset, asOf);
 
   void addAsset(FixedAsset asset) {
     _assets.add(asset);
