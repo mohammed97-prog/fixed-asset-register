@@ -36,7 +36,7 @@ class RegisterReport {
 RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf) {
   final lines = <RegisterLine>[];
   for (final asset in assets) {
-    final netBookValue = netBookValueAt(asset, asOf);
+    final netBookValue = bookValueOnDate(asset, asOf);
     lines.add(RegisterLine(
       code: asset.code,
       name: asset.name,
