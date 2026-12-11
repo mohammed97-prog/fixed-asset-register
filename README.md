@@ -4,8 +4,8 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 11 unit tests cover it and
-pass with the plain Dart SDK. The Flutter app on top of it is built and runs:
+The depreciation and reporting logic is finished: 19 tests cover it and pass
+with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
 
@@ -18,14 +18,19 @@ closes.
   furniture, equipment and vehicles
 - The first month is charged for the days the asset was held, so an asset
   bought on the 16th carries about half a month
-- Depreciation stops at the salvage value. Straight line clears the last of
-  the cost in the final month, so the net book value lands exactly on the
-  salvage value
-- Net book value of an asset at any date
+- The useful life is a cap. Whichever method is used, the last month of the
+  life absorbs whatever is still above the salvage value, so the schedule ends
+  exactly on the salvage value and no cost is left on the books. Reducing
+  balance follows its rate for the months before that, which is why its final
+  charge can be larger than the one before it
+- Net book value of an asset on any date, with the month of the date charged
+  for the days held, so the figure for the 2nd of a month is two days into
+  that month's depreciation
 - Register report: cost, depreciation to date and net book value per asset,
   with totals, as a fixed width text table
 - Depreciation schedule per asset, and a CSV export of it for the finance team
-- Gain or loss on disposal, measured against the book value on the sale date
+- Gain or loss on disposal, measured against the book value on the sale date:
+  the month of the sale carries only the days the asset was held
 
 ## The app
 
@@ -63,13 +68,13 @@ flutter run -d chrome
 ## Run the tests
 
 ```
-dart pub get
-dart test
+flutter pub get
+flutter test
 ```
 
-The logic in `lib/src` has no Flutter dependency, so the tests run with the
-plain Dart SDK. `example/main.dart` uses the same library from a plain Dart
-program.
+`test/depreciation_test.dart` and `test/report_test.dart` only use the logic in
+`lib/src`, so they also run with `dart test`. `test/disposal_test.dart` loads
+the app state, which imports Flutter, so it needs `flutter test`.
 
 ## Planned
 
