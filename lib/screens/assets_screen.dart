@@ -142,7 +142,7 @@ class AssetsScreen extends StatelessWidget {
             children: [
               Text(
                 'Book value at ${shortDate(soldOn)}: '
-                '${money(netBookValueAt(asset, soldOn))}',
+                '${money(bookValueOnDate(asset, soldOn))}',
               ),
               const SizedBox(height: 12),
               TextField(
