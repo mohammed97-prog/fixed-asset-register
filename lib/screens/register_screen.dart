@@ -79,6 +79,14 @@ class RegisterScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _TextReport(report: report),
+        const SizedBox(height: 16),
+        _JournalCard(
+          journal: depreciationJournal(
+            state.assets,
+            report.asOf.year,
+            report.asOf.month,
+          ),
+        ),
       ],
     );
   }
@@ -148,6 +156,75 @@ class _TextReport extends StatelessWidget {
                 icon: const Icon(Icons.copy, size: 18),
                 label: const Text('Copy'),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The depreciation journal for the month the register is shown at: what each
+/// asset carries that month, and the total to post.
+class _JournalCard extends StatelessWidget {
+  const _JournalCard({required this.journal});
+
+  final DepreciationJournal journal;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final csv = journalCsv(journal);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(journal.label, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'The charge every asset carries in that month and the total that '
+              'goes to the depreciation expense account. Assets that had '
+              'already reached their salvage value carry nothing and are left '
+              'out.',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(color: theme.colorScheme.outlineVariant),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SelectableText(
+                  csv,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text('Total ${money(journal.total)}',
+                    style: theme.textTheme.titleSmall),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: csv));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Journal copied')),
+                    );
+                  },
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Copy'),
+                ),
+              ],
             ),
           ],
         ),
