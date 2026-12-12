@@ -4,7 +4,7 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 19 tests cover it and pass
+The depreciation and reporting logic is finished: 24 tests cover it and pass
 with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
@@ -29,6 +29,8 @@ closes.
 - Register report: cost, depreciation to date and net book value per asset,
   with totals, as a fixed width text table
 - Depreciation schedule per asset, and a CSV export of it for the finance team
+- The depreciation journal for a month: what each asset carries that month and
+  the total to post, as a CSV, for the entry to the expense account
 - Gain or loss on disposal, measured against the book value on the sale date:
   the month of the sale carries only the days the asset was held
 
@@ -46,8 +48,9 @@ Three tabs:
   takes the asset out of the register and lists it under "Sold from the
   register" with its book value on that date, the proceeds and the gain or
   loss.
-- **Register** shows the register at any date you pick, with a total line, and
-  the fixed width report text with a copy button.
+- **Register** shows the register at any date you pick, with a total line, the
+  fixed width report text with a copy button, and the depreciation journal for
+  that month with its total and a copy button.
 - **Schedule** shows the month by month depreciation of one asset, its CSV with
   a copy button, and what selling it on a chosen date for the proceeds you type
   leaves against the book value.
