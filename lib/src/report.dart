@@ -91,3 +91,68 @@ String _clip(String text, int length) =>
     text.length <= length ? text : text.substring(0, length);
 
 double _round2(double value) => (value * 100).roundToDouble() / 100;
+
+/// One asset's depreciation for a single month, ready to be posted to the
+/// general ledger.
+class JournalLine {
+  const JournalLine({
+    required this.code,
+    required this.name,
+    required this.charge,
+  });
+
+  final String code;
+  final String name;
+  final double charge;
+}
+
+/// The depreciation journal for one month: the charge every asset carries in
+/// that month, with the total that goes to the depreciation expense account.
+///
+/// Assets that were not yet held, that had left the register, or that had
+/// already reached their salvage value by that month carry nothing and are
+/// left out, so the journal only lists the entries that have an amount.
+class DepreciationJournal {
+  const DepreciationJournal({
+    required this.year,
+    required this.month,
+    required this.lines,
+  });
+
+  final int year;
+  final int month;
+  final List<JournalLine> lines;
+
+  double get total => lines.fold(0.0, (sum, line) => sum + line.charge);
+
+  String get label =>
+      'Depreciation for $year-${month.toString().padLeft(2, '0')}';
+}
+
+DepreciationJournal depreciationJournal(
+    List<FixedAsset> assets, int year, int month) {
+  final lines = <JournalLine>[];
+  for (final asset in assets) {
+    for (final row in depreciationSchedule(asset)) {
+      if (row.period.year == year && row.period.month == month) {
+        if (row.charge > 0) {
+          lines.add(JournalLine(
+              code: asset.code, name: asset.name, charge: row.charge));
+        }
+        break;
+      }
+    }
+  }
+  lines.sort((a, b) => a.code.compareTo(b.code));
+  return DepreciationJournal(year: year, month: month, lines: lines);
+}
+
+/// The journal as CSV: code,asset,charge, then a total line.
+String journalCsv(DepreciationJournal journal) {
+  final buffer = StringBuffer('code,asset,charge\n');
+  for (final line in journal.lines) {
+    buffer.writeln('${line.code},${line.name},${line.charge.toStringAsFixed(2)}');
+  }
+  buffer.writeln(',total,${journal.total.toStringAsFixed(2)}');
+  return buffer.toString();
+}
