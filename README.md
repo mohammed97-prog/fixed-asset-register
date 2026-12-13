@@ -4,7 +4,7 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 24 tests cover it and pass
+The depreciation and reporting logic is finished: 29 tests cover it and pass
 with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
@@ -33,6 +33,9 @@ closes.
   the total to post, as a CSV, for the entry to the expense account
 - Gain or loss on disposal, measured against the book value on the sale date:
   the month of the sale carries only the days the asset was held
+- Branch on every asset, and a transfer that moves one to another branch with
+  the day it moved recorded. The cost, the life and the depreciation carry on
+  unchanged, because nothing was bought or sold
 
 ## The app
 
@@ -47,7 +50,8 @@ Three tabs:
   Selling an asset from a row's menu asks for the proceeds and the sale date,
   takes the asset out of the register and lists it under "Sold from the
   register" with its book value on that date, the proceeds and the gain or
-  loss.
+  loss. The row's menu also moves an asset to another branch, which records the
+  move under "Moved between branches" and leaves every figure alone.
 - **Register** shows the register at any date you pick, with a total line, the
   fixed width report text with a copy button, and the depreciation journal for
   that month with its total and a copy button.
@@ -82,5 +86,4 @@ the app state, which imports Flutter, so it needs `flutter test`.
 ## Planned
 
 - Posting the monthly depreciation to the general ledger
-- Transfers of assets between branches
 - Local storage for the register
