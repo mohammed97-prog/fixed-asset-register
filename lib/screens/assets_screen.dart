@@ -72,12 +72,44 @@ class AssetsScreen extends StatelessWidget {
             onEdit: () => _openDialog(context, index: i),
             onDelete: () => state.removeAsset(i),
             onDispose: () => _disposeDialog(context, index: i),
+            onTransfer: () => _transferDialog(context, index: i),
           ),
         if (state.assets.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 40),
             child: Center(child: Text('No assets in the register yet.')),
           ),
+        if (state.transfers.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Moved between branches',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Where an asset went and when. The book value carries on '
+                    'unchanged, because nothing was bought or sold.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  for (final record in state.transfers)
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${record.code}  ${record.name}'),
+                      subtitle: Text(
+                          'Moved ${shortDate(record.movedOn)} · ${record.label}'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
         if (state.disposals.isNotEmpty) ...[
           const SizedBox(height: 16),
           Card(
@@ -124,6 +156,77 @@ class AssetsScreen extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  Future<void> _transferDialog(BuildContext context,
+      {required int index}) async {
+    final asset = state.assets[index];
+    final messenger = ScaffoldMessenger.of(context);
+    final to = TextEditingController();
+    var movedOn = state.asOf;
+    final done = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Move ${asset.code}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Now at ${asset.branch}'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: to,
+                decoration: const InputDecoration(
+                  labelText: 'Move to branch',
+                  isDense: true,
+                ),
+                textCapitalization: TextCapitalization.words,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('Moved on ${shortDate(movedOn)}'),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: movedOn,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2100),
+                      );
+                      if (picked != null) {
+                        setDialogState(() => movedOn = picked);
+                      }
+                    },
+                    child: const Text('Change'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Move asset'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (done != true) return;
+    try {
+      final record = state.transferAsset(index, to.text, movedOn);
+      messenger.showSnackBar(SnackBar(
+          content: Text('${record.code} moved ${record.label}')));
+    } on ArgumentError catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message.toString())));
+    }
   }
 
   Future<void> _disposeDialog(BuildContext context, {required int index}) async {
@@ -261,6 +364,7 @@ class _AssetTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onDispose,
+    required this.onTransfer,
   });
 
   final FixedAsset asset;
@@ -269,6 +373,7 @@ class _AssetTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onDispose;
+  final VoidCallback onTransfer;
 
   @override
   Widget build(BuildContext context) {
@@ -290,7 +395,8 @@ class _AssetTile extends StatelessWidget {
         onTap: onEdit,
         title: Text('${asset.code}  ${asset.name}'),
         subtitle: Text(
-          '$method · $progress · bought ${shortDate(asset.acquired)}',
+          '$method · $progress · ${asset.branch} · bought '
+          '${shortDate(asset.acquired)}',
         ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
@@ -312,10 +418,12 @@ class _AssetTile extends StatelessWidget {
               onSelected: (value) {
                 if (value == 'edit') onEdit();
                 if (value == 'dispose') onDispose();
+                if (value == 'transfer') onTransfer();
                 if (value == 'delete') onDelete();
               },
               itemBuilder: (context) => const [
                 PopupMenuItem(value: 'edit', child: Text('Edit')),
+                PopupMenuItem(value: 'transfer', child: Text('Move to branch')),
                 PopupMenuItem(value: 'dispose', child: Text('Sell')),
                 PopupMenuItem(value: 'delete', child: Text('Remove')),
               ],
@@ -356,6 +464,8 @@ class _AssetDialogState extends State<_AssetDialog> {
           : widget.asset!.annualRatePercent == 0
               ? '25'
               : widget.asset!.annualRatePercent.toStringAsFixed(0));
+  late final TextEditingController branch =
+      TextEditingController(text: widget.asset?.branch ?? 'Head office');
   late DateTime acquired = widget.asset?.acquired ?? DateTime.now();
   late DepreciationMethod method =
       widget.asset?.method ?? DepreciationMethod.straightLine;
@@ -499,6 +609,9 @@ class _AssetDialogState extends State<_AssetDialog> {
         salvageValue: parsedSalvage,
         annualRatePercent:
             method == DepreciationMethod.reducingBalance ? parsedRate : 0,
+        branch: branch.text.trim().isEmpty
+            ? 'Head office'
+            : branch.text.trim(),
       );
       Navigator.of(context).pop(asset);
     } on ArgumentError catch (e) {
