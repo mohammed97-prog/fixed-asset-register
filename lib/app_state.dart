@@ -70,6 +70,34 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  final List<TransferRecord> _transfers = [];
+
+  /// Assets moved between branches, newest last.
+  List<TransferRecord> get transfers => List.unmodifiable(_transfers);
+
+  /// Moves the asset at [index] to [branch] on [on]. The cost, the life and
+  /// the depreciation carry on unchanged, because nothing was bought or sold;
+  /// only the branch that holds it changes, and the movement is recorded.
+  TransferRecord transferAsset(int index, String branch, DateTime on) {
+    final asset = _assets[index];
+    final to = branch.trim();
+    if (to.isEmpty) throw ArgumentError('A branch is needed');
+    if (to == asset.branch) {
+      throw ArgumentError('${asset.code} is already at $to');
+    }
+    final record = TransferRecord(
+      code: asset.code,
+      name: asset.name,
+      from: asset.branch,
+      to: to,
+      movedOn: DateTime(on.year, on.month, on.day),
+    );
+    _transfers.add(record);
+    _assets[index] = asset.withBranch(to);
+    notifyListeners();
+    return record;
+  }
+
   /// Assets sold, newest last, kept so the register shows what has left it.
   List<DisposalRecord> get disposals => List.unmodifiable(_disposals);
 
@@ -88,4 +116,23 @@ class AppState extends ChangeNotifier {
     asOf = DateTime(date.year, date.month, date.day);
     notifyListeners();
   }
+}
+
+/// An asset moved from one branch to another, with the day it moved.
+class TransferRecord {
+  const TransferRecord({
+    required this.code,
+    required this.name,
+    required this.from,
+    required this.to,
+    required this.movedOn,
+  });
+
+  final String code;
+  final String name;
+  final String from;
+  final String to;
+  final DateTime movedOn;
+
+  String get label => '$from to $to';
 }
