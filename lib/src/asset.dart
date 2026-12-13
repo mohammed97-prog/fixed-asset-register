@@ -11,6 +11,7 @@ class FixedAsset {
     this.method = DepreciationMethod.straightLine,
     this.salvageValue = 0,
     this.annualRatePercent = 0,
+    this.branch = 'Head office',
   }) {
     if (cost <= 0) throw ArgumentError('Cost must be positive');
     if (usefulLifeMonths <= 0) throw ArgumentError('Life must be positive');
@@ -36,6 +37,25 @@ class FixedAsset {
   /// Rate for the reducing balance method, as a yearly percentage.
   final double annualRatePercent;
 
+  /// The branch that holds the asset. Moving an asset between branches is a
+  /// transfer: the register records where it went and when, and the book value
+  /// carries on unchanged, because nothing was bought or sold.
+  final String branch;
+
   /// The part of the cost that is written off over the life.
   double get depreciableAmount => cost - salvageValue;
+
+  /// A copy of this asset with the branch changed, which is what a transfer
+  /// does to the register.
+  FixedAsset withBranch(String newBranch) => FixedAsset(
+        code: code,
+        name: name,
+        cost: cost,
+        acquired: acquired,
+        usefulLifeMonths: usefulLifeMonths,
+        method: method,
+        salvageValue: salvageValue,
+        annualRatePercent: annualRatePercent,
+        branch: newBranch,
+      );
 }
