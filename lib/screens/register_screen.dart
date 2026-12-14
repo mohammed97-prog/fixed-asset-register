@@ -78,6 +78,8 @@ class RegisterScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        _BranchCard(report: report),
+        const SizedBox(height: 16),
         _TextReport(report: report),
         const SizedBox(height: 16),
         _JournalCard(
@@ -99,6 +101,73 @@ class RegisterScreen extends StatelessWidget {
       lastDate: DateTime(2100),
     );
     if (picked != null) state.setAsOf(picked);
+  }
+}
+
+/// What each branch holds at the report date. A transfer changes which branch
+/// an asset sits under, not what it is worth, so the branch totals add up to
+/// the register total.
+class _BranchCard extends StatelessWidget {
+  const _BranchCard({required this.report});
+
+  final RegisterReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = branchTotals(report);
+    final theme = Theme.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Book value by branch', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            if (totals.isEmpty)
+              const Text('No assets in the register at this date')
+            else
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DataTable(
+                  columnSpacing: 28,
+                  columns: const [
+                    DataColumn(label: Text('Branch')),
+                    DataColumn(label: Text('Assets'), numeric: true),
+                    DataColumn(label: Text('Cost'), numeric: true),
+                    DataColumn(label: Text('Net book value'), numeric: true),
+                  ],
+                  rows: [
+                    for (final total in totals)
+                      DataRow(cells: [
+                        DataCell(Text(total.branch)),
+                        DataCell(Text('${total.assets}')),
+                        DataCell(Text(money(total.cost))),
+                        DataCell(Text(money(total.netBookValue))),
+                      ]),
+                    DataRow(
+                      cells: [
+                        const DataCell(Text('Total',
+                            style: TextStyle(fontWeight: FontWeight.w600))),
+                        DataCell(Text('${report.lines.length}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600))),
+                        DataCell(Text(money(report.totalCost),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600))),
+                        DataCell(Text(money(report.totalNetBookValue),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600))),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
