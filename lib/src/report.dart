@@ -6,6 +6,7 @@ class RegisterLine {
   const RegisterLine({
     required this.code,
     required this.name,
+    required this.branch,
     required this.cost,
     required this.accumulated,
     required this.netBookValue,
@@ -13,8 +14,29 @@ class RegisterLine {
 
   final String code;
   final String name;
+
+  /// The branch holding the asset at the report date. Moving an asset between
+  /// branches changes this and nothing else: cost, depreciation and book value
+  /// stay where they were.
+  final String branch;
   final double cost;
   final double accumulated;
+  final double netBookValue;
+}
+
+/// What one branch holds at the report date: how many assets, what they cost
+/// and what they are worth now.
+class BranchTotal {
+  const BranchTotal({
+    required this.branch,
+    required this.assets,
+    required this.cost,
+    required this.netBookValue,
+  });
+
+  final String branch;
+  final int assets;
+  final double cost;
   final double netBookValue;
 }
 
@@ -40,6 +62,7 @@ RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf) {
     lines.add(RegisterLine(
       code: asset.code,
       name: asset.name,
+      branch: asset.branch,
       cost: asset.cost,
       accumulated: _round2(asset.cost - netBookValue),
       netBookValue: netBookValue,
@@ -47,6 +70,30 @@ RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf) {
   }
   lines.sort((a, b) => a.code.compareTo(b.code));
   return RegisterReport(asOf: asOf, lines: lines);
+}
+
+/// The register grouped by the branch that holds each asset, so a branch's
+/// cost and book value can be read without adding the register up by hand.
+/// Branches come out in name order, and every asset belongs to one branch.
+List<BranchTotal> branchTotals(RegisterReport report) {
+  final assets = <String, int>{};
+  final cost = <String, double>{};
+  final bookValue = <String, double>{};
+  for (final line in report.lines) {
+    assets[line.branch] = (assets[line.branch] ?? 0) + 1;
+    cost[line.branch] = (cost[line.branch] ?? 0) + line.cost;
+    bookValue[line.branch] = (bookValue[line.branch] ?? 0) + line.netBookValue;
+  }
+  final branches = assets.keys.toList()..sort();
+  return [
+    for (final branch in branches)
+      BranchTotal(
+        branch: branch,
+        assets: assets[branch]!,
+        cost: _round2(cost[branch]!),
+        netBookValue: _round2(bookValue[branch]!),
+      ),
+  ];
 }
 
 /// The register report as a fixed width text table.
@@ -66,6 +113,20 @@ String formatRegisterReport(RegisterReport report) {
       '${_money(report.totalCost)}  '
       '${_money(report.totalAccumulated)}  '
       '${_money(report.totalNetBookValue)}');
+  final branches = branchTotals(report);
+  if (branches.length > 1) {
+    buffer
+      ..writeln()
+      ..writeln('By branch')
+      ..writeln('Branch                   Assets        Cost          NBV')
+      ..writeln('-----------------------  ------  ----------  -----------');
+    for (final total in branches) {
+      buffer.writeln('${_clip(total.branch, 23).padRight(23)}  '
+          '${total.assets.toString().padLeft(6)}  '
+          '${_money(total.cost)}  '
+          '${_money(total.netBookValue)}');
+    }
+  }
   return buffer.toString();
 }
 
