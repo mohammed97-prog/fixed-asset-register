@@ -82,6 +82,8 @@ class RegisterScreen extends StatelessWidget {
         const SizedBox(height: 16),
         _TextReport(report: report),
         const SizedBox(height: 16),
+        _RegisterCsvCard(report: report),
+        const SizedBox(height: 16),
         _JournalCard(
           journal: depreciationJournal(
             state.assets,
@@ -220,6 +222,69 @@ class _TextReport extends StatelessWidget {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Report copied')),
+                  );
+                },
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Copy'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The register as CSV with the branch column, for a spreadsheet.
+class _RegisterCsvCard extends StatelessWidget {
+  const _RegisterCsvCard({required this.report});
+
+  final RegisterReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final csv = registerCsv(report);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Register CSV',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'One line per asset with its branch, cost, depreciation to date '
+              'and net book value, then a total line, for a spreadsheet.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SelectableText(
+                  csv,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: csv));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Register CSV copied')),
                   );
                 },
                 icon: const Icon(Icons.copy, size: 18),
