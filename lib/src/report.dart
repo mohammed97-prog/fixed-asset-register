@@ -130,6 +130,26 @@ String formatRegisterReport(RegisterReport report) {
   return buffer.toString();
 }
 
+/// The register as CSV, one line per asset with the branch that holds it, then
+/// a total line, so the file a spreadsheet gets carries the same figures the
+/// report shows. Names and branches are quoted because either can hold a comma.
+String registerCsv(RegisterReport report) {
+  final buffer = StringBuffer('code,name,branch,cost,accumulated,net_book_value\n');
+  for (final line in report.lines) {
+    buffer.writeln('${line.code},'
+        '"${line.name.replaceAll('"', '""')}",'
+        '"${line.branch.replaceAll('"', '""')}",'
+        '${line.cost.toStringAsFixed(2)},'
+        '${line.accumulated.toStringAsFixed(2)},'
+        '${line.netBookValue.toStringAsFixed(2)}');
+  }
+  buffer.writeln('total,,,'
+      '${report.totalCost.toStringAsFixed(2)},'
+      '${report.totalAccumulated.toStringAsFixed(2)},'
+      '${report.totalNetBookValue.toStringAsFixed(2)}');
+  return buffer.toString();
+}
+
 /// Depreciation schedule of one asset as CSV, one line per month.
 String scheduleCsv(FixedAsset asset) {
   final buffer = StringBuffer('month,period,charge,accumulated,net_book_value\n');
