@@ -7,10 +7,35 @@ import '../src/report.dart';
 
 /// The register as the finance team reads it: cost, depreciation to date and
 /// net book value per asset, with totals.
-class RegisterScreen extends StatelessWidget {
+class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.state});
 
   final AppState state;
+
+  @override
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
+
+class _RegisterScreenState extends State<RegisterScreen> {
+  /// The branch filter lives on the app state, so the screen rebuilds when it
+  /// changes rather than showing the register from before the choice.
+  AppState get state => widget.state;
+
+  @override
+  void initState() {
+    super.initState();
+    state.addListener(_onStateChanged);
+  }
+
+  @override
+  void dispose() {
+    state.removeListener(_onStateChanged);
+    super.dispose();
+  }
+
+  void _onStateChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +56,23 @@ class RegisterScreen extends StatelessWidget {
               onPressed: () => _pickDate(context),
               icon: const Icon(Icons.calendar_today_outlined, size: 18),
               label: Text(shortDate(report.asOf)),
+            ),
+            const SizedBox(width: 12),
+            DropdownButton<String?>(
+              value: state.branchFilter,
+              hint: const Text('All branches'),
+              onChanged: state.setBranchFilter,
+              items: [
+                const DropdownMenuItem<String?>(
+                  value: null,
+                  child: Text('All branches'),
+                ),
+                for (final branch in state.branches)
+                  DropdownMenuItem<String?>(
+                    value: branch,
+                    child: Text(branch),
+                  ),
+              ],
             ),
           ],
         ),
@@ -86,7 +128,7 @@ class RegisterScreen extends StatelessWidget {
         const SizedBox(height: 16),
         _JournalCard(
           journal: depreciationJournal(
-            state.assets,
+            state.assetsInReport,
             report.asOf.year,
             report.asOf.month,
           ),
