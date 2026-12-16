@@ -55,9 +55,14 @@ class RegisterReport {
       lines.fold(0.0, (sum, l) => sum + l.netBookValue);
 }
 
-RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf) {
+/// The register at a date. Pass [branch] to take the report for one branch
+/// only, which is what a branch manager reads: the same figures as the full
+/// register, narrowed to the assets that branch holds.
+RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf,
+    {String? branch}) {
   final lines = <RegisterLine>[];
   for (final asset in assets) {
+    if (branch != null && asset.branch != branch) continue;
     final netBookValue = bookValueOnDate(asset, asOf);
     lines.add(RegisterLine(
       code: asset.code,
