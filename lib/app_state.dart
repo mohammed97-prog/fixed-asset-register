@@ -49,7 +49,28 @@ class AppState extends ChangeNotifier {
 
   DateTime asOf = _today();
 
-  RegisterReport get report => registerReport(_assets, asOf);
+  /// The branch the register is being read for, or null for every branch.
+  String? branchFilter;
+
+  RegisterReport get report =>
+      registerReport(_assets, asOf, branch: branchFilter);
+
+  /// The assets the register is being read for: every asset, or the ones the
+  /// branch filter selects. The monthly journal follows the same list, so the
+  /// charge on the screen is the charge for what the register shows.
+  List<FixedAsset> get assetsInReport => branchFilter == null
+      ? List.unmodifiable(_assets)
+      : List.unmodifiable(
+          _assets.where((asset) => asset.branch == branchFilter));
+
+  /// The branches that hold at least one asset, in name order, for the filter.
+  List<String> get branches =>
+      _assets.map((asset) => asset.branch).toSet().toList()..sort();
+
+  void setBranchFilter(String? branch) {
+    branchFilter = branch;
+    notifyListeners();
+  }
 
   /// Book value on the date the register is shown at, so a sale today
   /// matches the figure on the row.
