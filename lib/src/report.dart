@@ -135,6 +135,29 @@ String formatRegisterReport(RegisterReport report) {
   return buffer.toString();
 }
 
+/// The disposals as CSV, one line per asset sold, with the book value on the
+/// sale date, what it sold for and the gain or loss, then a total gain line so
+/// the year's figure is on the file. A negative gain is a loss.
+String disposalsCsv(List<DisposalRecord> records) {
+  final buffer = StringBuffer(
+      'code,name,sold_on,book_value,proceeds,gain_or_loss\n');
+  var total = 0.0;
+  for (final record in records) {
+    buffer.writeln('${record.code},'
+        '"${record.name.replaceAll('"', '""')}",'
+        '${_date(record.soldOn)},'
+        '${record.bookValue.toStringAsFixed(2)},'
+        '${record.proceeds.toStringAsFixed(2)},'
+        '${record.gain.toStringAsFixed(2)}');
+    total += record.gain;
+  }
+  buffer.writeln('total,,,'
+      '${records.fold(0.0, (sum, r) => sum + r.bookValue).toStringAsFixed(2)},'
+      '${records.fold(0.0, (sum, r) => sum + r.proceeds).toStringAsFixed(2)},'
+      '${total.toStringAsFixed(2)}');
+  return buffer.toString();
+}
+
 /// The register as CSV, one line per asset with the branch that holds it, then
 /// a total line, so the file a spreadsheet gets carries the same figures the
 /// report shows. Names and branches are quoted because either can hold a comma.
