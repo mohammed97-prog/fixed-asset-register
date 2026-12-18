@@ -55,6 +55,20 @@ class RegisterReport {
       lines.fold(0.0, (sum, l) => sum + l.netBookValue);
 }
 
+/// The assets whose code or name contains [query], ignoring case. An empty
+/// query returns every asset, so the search narrows the list without changing
+/// what the register holds or what it totals.
+List<FixedAsset> assetsMatching(List<FixedAsset> assets, String query) {
+  final needle = query.trim().toLowerCase();
+  if (needle.isEmpty) return List.of(assets);
+  return [
+    for (final asset in assets)
+      if (asset.code.toLowerCase().contains(needle) ||
+          asset.name.toLowerCase().contains(needle))
+        asset,
+  ];
+}
+
 /// The register at a date. Pass [branch] to take the report for one branch
 /// only, which is what a branch manager reads: the same figures as the full
 /// register, narrowed to the assets that branch holds.
