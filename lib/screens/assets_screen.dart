@@ -66,15 +66,35 @@ class AssetsScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        for (var i = 0; i < state.assets.length; i++)
+        TextField(
+          decoration: const InputDecoration(
+            labelText: 'Find an asset by code or name',
+            isDense: true,
+          ),
+          onChanged: state.setAssetQuery,
+        ),
+        if (state.assetQuery.trim().isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              '${state.assetsMatchingQuery.length} of '
+              '${state.assets.length} assets match',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        const SizedBox(height: 8),
+        for (final asset in state.assetsMatchingQuery)
           _AssetTile(
-            asset: state.assets[i],
+            asset: asset,
             asOf: state.asOf,
-            netBookValue: state.netBookValueOf(state.assets[i]),
-            onEdit: () => _openDialog(context, index: i),
-            onDelete: () => state.removeAsset(i),
-            onDispose: () => _disposeDialog(context, index: i),
-            onTransfer: () => _transferDialog(context, index: i),
+            netBookValue: state.netBookValueOf(asset),
+            onEdit: () =>
+                _openDialog(context, index: state.assets.indexOf(asset)),
+            onDelete: () => state.removeAsset(state.assets.indexOf(asset)),
+            onDispose: () => _disposeDialog(context,
+                index: state.assets.indexOf(asset)),
+            onTransfer: () => _transferDialog(context,
+                index: state.assets.indexOf(asset)),
           ),
         if (state.assets.isEmpty)
           const Padding(
