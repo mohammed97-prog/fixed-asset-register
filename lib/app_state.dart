@@ -63,6 +63,18 @@ class AppState extends ChangeNotifier {
       : List.unmodifiable(
           _assets.where((asset) => asset.branch == branchFilter));
 
+  /// What is typed into the search box on the assets list.
+  String assetQuery = '';
+
+  /// The assets the list shows: the ones matching the search, or all of them.
+  List<FixedAsset> get assetsMatchingQuery =>
+      assetsMatching(_assets, assetQuery);
+
+  void setAssetQuery(String query) {
+    assetQuery = query;
+    notifyListeners();
+  }
+
   /// The branches that hold at least one asset, in name order, for the filter.
   List<String> get branches =>
       _assets.map((asset) => asset.branch).toSet().toList()..sort();
