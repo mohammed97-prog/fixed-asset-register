@@ -88,12 +88,32 @@ class AppState extends ChangeNotifier {
   /// matches the figure on the row.
   double netBookValueOf(FixedAsset asset) => bookValueOnDate(asset, asOf);
 
+  /// Adds an asset to the register. The code identifies the asset on every
+  /// report and on the journal, so a second asset with the same code is
+  /// refused rather than left to make the register ambiguous.
   void addAsset(FixedAsset asset) {
+    if (_codeTaken(asset.code, null)) {
+      throw ArgumentError('Asset ${asset.code} is already in the register');
+    }
     _assets.add(asset);
     notifyListeners();
   }
 
+  bool _codeTaken(String code, int? exceptIndex) {
+    final wanted = code.trim().toLowerCase();
+    for (var i = 0; i < _assets.length; i++) {
+      if (i == exceptIndex) continue;
+      if (_assets[i].code.trim().toLowerCase() == wanted) return true;
+    }
+    return false;
+  }
+
+  /// Replaces the asset at [index], which is how an edit is saved. The code
+  /// may stay as it is, but it may not become another asset's code.
   void replaceAsset(int index, FixedAsset asset) {
+    if (_codeTaken(asset.code, index)) {
+      throw ArgumentError('Asset ${asset.code} is already in the register');
+    }
     _assets[index] = asset;
     notifyListeners();
   }
