@@ -375,10 +375,17 @@ class AssetsScreen extends StatelessWidget {
       ),
     );
     if (asset == null) return;
-    if (index == null) {
-      state.addAsset(asset);
-    } else {
-      state.replaceAsset(index, asset);
+    try {
+      if (index == null) {
+        state.addAsset(asset);
+      } else {
+        state.replaceAsset(index, asset);
+      }
+    } on ArgumentError catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message.toString())),
+      );
     }
   }
 }
