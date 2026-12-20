@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../app_state.dart';
 import '../format.dart';
+import '../src/asset.dart';
 import '../src/report.dart';
 
 /// The register as the finance team reads it: cost, depreciation to date and
@@ -125,6 +126,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _TextReport(report: report),
         const SizedBox(height: 16),
         _RegisterCsvCard(report: report),
+        const SizedBox(height: 16),
+        _YearJournalCard(assets: state.assetsInReport, year: report.asOf.year),
         const SizedBox(height: 16),
         _JournalCard(
           journal: depreciationJournal(
@@ -264,6 +267,71 @@ class _TextReport extends StatelessWidget {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Report copied')),
+                  );
+                },
+                icon: const Icon(Icons.copy, size: 18),
+                label: const Text('Copy'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The whole year's depreciation as CSV, month by month.
+class _YearJournalCard extends StatelessWidget {
+  const _YearJournalCard({required this.assets, required this.year});
+
+  final List<FixedAsset> assets;
+  final int year;
+
+  @override
+  Widget build(BuildContext context) {
+    final csv = yearJournalCsv(assets, year);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Depreciation for $year',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              'Every month of the year, one line per asset that carries a '
+              'charge and a total line for the month, so the year can be read '
+              'or imported in one file.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              height: 200,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SingleChildScrollView(
+                child: SelectableText(
+                  csv,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: csv));
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('$year journal copied')),
                   );
                 },
                 icon: const Icon(Icons.copy, size: 18),
