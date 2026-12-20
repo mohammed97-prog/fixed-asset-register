@@ -4,7 +4,7 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 58 tests cover it and pass
+The depreciation and reporting logic is finished: 63 tests cover it and pass
 with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
@@ -47,6 +47,9 @@ closes.
 - A branch filter on the Register tab: pick a branch and the register, its
   totals, its branch card, its CSV and the monthly journal narrow to that
   branch, with the same figures the full register shows for it
+- The whole year's depreciation as CSV, one line per asset per month it
+  carries a charge and a total line for each month, so the year can be read or
+  imported in one file
 - The register as CSV with the branch column, cost, depreciation to date and
   net book value per asset, then a total line, with a copy button
 - Book value by branch: how many assets each branch holds, what they cost and
