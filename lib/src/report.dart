@@ -149,6 +149,26 @@ String formatRegisterReport(RegisterReport report) {
   return buffer.toString();
 }
 
+/// The depreciation of the whole register for every month of [year], as CSV:
+/// one line per asset per month it carries a charge, so the year's posting can
+/// be read or imported without opening twelve monthly journals. Assets that
+/// carry nothing in a month are left out, the same rule the monthly journal
+/// uses.
+String yearJournalCsv(List<FixedAsset> assets, int year) {
+  final buffer = StringBuffer('month,code,asset,charge\n');
+  for (var month = 1; month <= 12; month++) {
+    final journal = depreciationJournal(assets, year, month);
+    final label = '$year-${month.toString().padLeft(2, '0')}';
+    for (final line in journal.lines) {
+      buffer.writeln('$label,${line.code},'
+          '"${line.name.replaceAll('"', '""')}",'
+          '${line.charge.toStringAsFixed(2)}');
+    }
+    buffer.writeln('$label,total,,${journal.total.toStringAsFixed(2)}');
+  }
+  return buffer.toString();
+}
+
 /// The disposals as CSV, one line per asset sold, with the book value on the
 /// sale date, what it sold for and the gain or loss, then a total gain line so
 /// the year's figure is on the file. A negative gain is a loss.
