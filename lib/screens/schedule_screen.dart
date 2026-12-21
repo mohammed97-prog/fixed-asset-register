@@ -62,6 +62,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
+        _LifeEndCard(assets: assets),
+        const SizedBox(height: 12),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -285,6 +287,70 @@ class _DisposalCard extends StatelessWidget {
             style: theme.textTheme.titleLarge
                 ?.copyWith(fontWeight: FontWeight.w600)),
       ],
+    );
+  }
+}
+
+/// What runs out of life over the next twelve months, which is the charge the
+/// year still has to carry.
+class _LifeEndCard extends StatelessWidget {
+  const _LifeEndCard({required this.assets});
+
+  final List<FixedAsset> assets;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ends = lifeEndsWithin(assets, DateTime.now(), 12);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Finishing in the next 12 months',
+                style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              ends.count == 0
+                  ? 'No asset runs out of life by ${monthLabel(ends.by)}.'
+                  : '${ends.count} ${ends.count == 1 ? 'asset runs' : 'assets run'} '
+                      'out of life by ${monthLabel(ends.by)}, with '
+                      '${money(ends.remainingCharge)} still to write off.',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (ends.count > 0) ...[
+              const SizedBox(height: 12),
+              for (final item in ends.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 90, child: Text(item.code)),
+                      Expanded(
+                        child: Text(item.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall),
+                      ),
+                      SizedBox(
+                        width: 120,
+                        child: Text(monthLabel(item.lastMonth),
+                            style: theme.textTheme.bodySmall),
+                      ),
+                      SizedBox(
+                        width: 120,
+                        child: Text(money(item.remainingCharge),
+                            textAlign: TextAlign.right,
+                            style: theme.textTheme.bodySmall),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
