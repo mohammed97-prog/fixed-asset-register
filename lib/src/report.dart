@@ -299,3 +299,86 @@ String journalCsv(DepreciationJournal journal) {
   buffer.writeln(',total,${journal.total.toStringAsFixed(2)}');
   return buffer.toString();
 }
+
+/// One asset whose depreciation runs out inside a window.
+class LifeEnd {
+  const LifeEnd({
+    required this.code,
+    required this.name,
+    required this.branch,
+    required this.lastMonth,
+    required this.remainingCharge,
+  });
+
+  final String code;
+  final String name;
+  final String branch;
+
+  /// The last month of the life: the month the net book value reaches the
+  /// salvage value and the depreciation stops.
+  final DateTime lastMonth;
+
+  /// Depreciation still to be written off from the month of the report date to
+  /// the end of the life.
+  final double remainingCharge;
+}
+
+/// The assets whose depreciation ends inside a window, soonest first.
+///
+/// This is the depreciation budget question a finance team asks before a year
+/// closes: what runs out of life this year, and how much charge is still to go
+/// before it does. An asset that has already run out of life is left out
+/// because its charge is behind us, and one whose life ends past the window is
+/// left out because it does not change what the window carries.
+class LifeEnds {
+  const LifeEnds({required this.asOf, required this.by, required this.items});
+
+  /// First month of the window, the month of the report date.
+  final DateTime asOf;
+
+  /// Last month of the window.
+  final DateTime by;
+
+  final List<LifeEnd> items;
+
+  int get count => items.length;
+
+  double get remainingCharge =>
+      items.fold(0.0, (sum, item) => sum + item.remainingCharge);
+}
+
+/// The assets whose depreciation ends between the month of [asOf] and [months]
+/// months after it, soonest first, with the charge still to be written off.
+///
+/// The window starts at the month of [asOf], so an asset that finished last
+/// month is not in it and neither is one that finishes the month after the
+/// window. [months] counts months, so 12 from June 2026 ends in June 2027.
+LifeEnds lifeEndsWithin(List<FixedAsset> assets, DateTime asOf, int months) {
+  if (months < 0) throw ArgumentError('Window cannot be negative');
+  final from = DateTime(asOf.year, asOf.month, 1);
+  final by = DateTime(asOf.year, asOf.month + months, 1);
+  final items = <LifeEnd>[];
+  for (final asset in assets) {
+    final rows = depreciationSchedule(asset);
+    if (rows.isEmpty) continue;
+    final last = rows.last.period;
+    if (last.isBefore(from) || last.isAfter(by)) continue;
+    var remaining = 0.0;
+    for (final row in rows) {
+      if (row.period.isBefore(from)) continue;
+      remaining += row.charge;
+    }
+    items.add(LifeEnd(
+      code: asset.code,
+      name: asset.name,
+      branch: asset.branch,
+      lastMonth: last,
+      remainingCharge: (remaining * 100).roundToDouble() / 100,
+    ));
+  }
+  items.sort((a, b) {
+    final byDate = a.lastMonth.compareTo(b.lastMonth);
+    return byDate != 0 ? byDate : a.code.compareTo(b.code);
+  });
+  return LifeEnds(asOf: from, by: by, items: items);
+}
