@@ -382,3 +382,73 @@ LifeEnds lifeEndsWithin(List<FixedAsset> assets, DateTime asOf, int months) {
   });
   return LifeEnds(asOf: from, by: by, items: items);
 }
+
+/// An asset that is still on the register with no depreciation left to charge.
+class WrittenOffAsset {
+  const WrittenOffAsset({
+    required this.code,
+    required this.name,
+    required this.branch,
+    required this.lastMonth,
+    required this.cost,
+    required this.netBookValue,
+  });
+
+  final String code;
+  final String name;
+  final String branch;
+
+  /// The last month the asset carried a charge.
+  final DateTime lastMonth;
+  final double cost;
+
+  /// What it is worth now, which for a written off asset is its salvage value.
+  final double netBookValue;
+}
+
+/// The assets that carry no charge from the month of the report date on.
+///
+/// A register holds assets that are fully depreciated until someone decides to
+/// sell or scrap them. They carry nothing in the monthly journal and nothing
+/// in the year's charge, so the only thing keeping them in the register is the
+/// decision that has not been taken. This is the list that decision is made
+/// from: what is still held, what it cost and what it is worth now.
+class WrittenOff {
+  const WrittenOff({required this.asOf, required this.items});
+
+  final DateTime asOf;
+  final List<WrittenOffAsset> items;
+
+  int get count => items.length;
+
+  double get cost => items.fold(0.0, (sum, item) => sum + item.cost);
+
+  double get netBookValue =>
+      items.fold(0.0, (sum, item) => sum + item.netBookValue);
+}
+
+/// The assets whose depreciation has ended before the month of [asOf], so they
+/// carry no charge in it, soonest finished first.
+WrittenOff writtenOffAt(List<FixedAsset> assets, DateTime asOf) {
+  final month = DateTime(asOf.year, asOf.month, 1);
+  final items = <WrittenOffAsset>[];
+  for (final asset in assets) {
+    final rows = depreciationSchedule(asset);
+    if (rows.isEmpty) continue;
+    final last = rows.last.period;
+    if (!last.isBefore(month)) continue;
+    items.add(WrittenOffAsset(
+      code: asset.code,
+      name: asset.name,
+      branch: asset.branch,
+      lastMonth: last,
+      cost: asset.cost,
+      netBookValue: netBookValueAt(asset, month),
+    ));
+  }
+  items.sort((a, b) {
+    final byDate = a.lastMonth.compareTo(b.lastMonth);
+    return byDate != 0 ? byDate : a.code.compareTo(b.code);
+  });
+  return WrittenOff(asOf: month, items: items);
+}
