@@ -4,7 +4,7 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 71 tests cover it and pass
+The depreciation and reporting logic is finished: 77 tests cover it and pass
 with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
@@ -58,6 +58,11 @@ closes.
   finance team sets the year's charge from, and the one the register cannot
   give, because a book value says what is left rather than how much of it is
   still to come
+- What is still on the register with nothing left to depreciate: the assets
+  whose last charge fell before the report month, with their cost and what they
+  are worth now, soonest finished first, narrowed by the branch filter like the
+  rest of the register. They carry nothing in the journal, so the only thing
+  keeping them in the register is a disposal decision nobody has taken
 - Book value by branch: how many assets each branch holds, what they cost and
   what they are worth at the report date, with a total row that agrees with the
   register. A transfer moves an asset from one branch line to another and
