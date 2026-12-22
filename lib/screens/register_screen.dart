@@ -78,6 +78,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ],
         ),
         const SizedBox(height: 12),
+        _WrittenOffCard(state: state, asOf: report.asOf),
+        const SizedBox(height: 12),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -470,6 +472,55 @@ class _JournalCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What is still on the register with nothing left to depreciate, which is a
+/// disposal decision waiting to be taken rather than a figure in the charge.
+class _WrittenOffCard extends StatelessWidget {
+  const _WrittenOffCard({required this.state, required this.asOf});
+
+  final AppState state;
+  final DateTime asOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final filter = state.branchFilter;
+    final assets = filter == null
+        ? state.assets
+        : [for (final asset in state.assets) if (asset.branch == filter) asset];
+    final result = writtenOffAt(assets, asOf);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Fully depreciated, still held',
+                style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              result.count == 0
+                  ? 'Every asset on the register still carries a charge.'
+                  : '${result.count} ${result.count == 1 ? 'asset carries' : 'assets carry'} '
+                      'no charge: cost ${money(result.cost)}, worth '
+                      '${money(result.netBookValue)} now.',
+              style: theme.textTheme.bodySmall,
+            ),
+            if (result.count > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                result.items.take(5).map((item) => item.code).join(', ') +
+                    (result.count > 5 ? ' and ${result.count - 5} more' : ''),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
           ],
         ),
       ),
