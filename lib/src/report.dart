@@ -452,3 +452,27 @@ WrittenOff writtenOffAt(List<FixedAsset> assets, DateTime asOf) {
   });
   return WrittenOff(asOf: month, items: items);
 }
+
+/// The book value by branch as CSV, one line per branch with the count, the
+/// cost and the net book value, then a total line that agrees with the
+/// register. The branch card on the register screen is read on the page; this
+/// is the same figures for a spreadsheet, which is where a branch manager
+/// usually wants them.
+String branchCsv(List<BranchTotal> totals, DateTime asOf) {
+  final buffer = StringBuffer('branch,assets,cost,net_book_value\n');
+  var assets = 0;
+  var cost = 0.0;
+  var netBookValue = 0.0;
+  for (final total in totals) {
+    buffer.writeln('"${total.branch.replaceAll('"', '""')}",'
+        '${total.assets},'
+        '${total.cost.toStringAsFixed(2)},'
+        '${total.netBookValue.toStringAsFixed(2)}');
+    assets += total.assets;
+    cost += total.cost;
+    netBookValue += total.netBookValue;
+  }
+  buffer.writeln('total,$assets,'
+      '${cost.toStringAsFixed(2)},${netBookValue.toStringAsFixed(2)}');
+  return buffer.toString();
+}
