@@ -172,7 +172,26 @@ class _BranchCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Book value by branch', style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Book value by branch',
+                      style: theme.textTheme.titleMedium),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(
+                        ClipboardData(text: branchCsv(totals, report.asOf)));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Branch CSV copied')),
+                    );
+                  },
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: const Text('Copy CSV'),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             if (totals.isEmpty)
               const Text('No assets in the register at this date')
