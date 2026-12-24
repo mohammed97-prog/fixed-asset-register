@@ -4,7 +4,7 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 81 tests cover it and pass
+The depreciation and reporting logic is finished: 85 tests cover it and pass
 with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
@@ -63,6 +63,10 @@ closes.
   are worth now, soonest finished first, narrowed by the branch filter like the
   rest of the register. They carry nothing in the journal, so the only thing
   keeping them in the register is a disposal decision nobody has taken
+- The branch transfers as CSV, one line per move with the asset, the two
+  branches and the day, with a copy button on the transfers card: the trail an
+  audit asks for when the question is which branch held an asset and when it
+  left
 - The book value by branch as CSV, one line per branch with the count, the
   cost and the net book value, then a total line that agrees with the register,
   with a copy button beside the branch card
