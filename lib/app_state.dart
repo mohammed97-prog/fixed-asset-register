@@ -189,3 +189,24 @@ class TransferRecord {
 
   String get label => '$from to $to';
 }
+
+/// The branch transfers as CSV: the asset code, the name, where it moved from
+/// and to, and the day it moved.
+///
+/// The list on the screen is read one move at a time. The same trail in a file
+/// is what an audit asks for: which branch held an asset, and when it left.
+String transfersCsv(List<TransferRecord> records) {
+  final buffer = StringBuffer('code,name,from_branch,to_branch,moved_on\n');
+  for (final record in records) {
+    buffer.writeln('"${record.code.replaceAll('"', '""')}",'
+        '"${record.name.replaceAll('"', '""')}",'
+        '"${record.from.replaceAll('"', '""')}",'
+        '"${record.to.replaceAll('"', '""')}",'
+        '${_csvDay(record.movedOn)}');
+  }
+  return buffer.toString();
+}
+
+String _csvDay(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}-'
+    '${d.day.toString().padLeft(2, '0')}';
