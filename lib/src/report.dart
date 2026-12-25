@@ -476,3 +476,28 @@ String branchCsv(List<BranchTotal> totals, DateTime asOf) {
       '${cost.toStringAsFixed(2)},${netBookValue.toStringAsFixed(2)}');
   return buffer.toString();
 }
+
+/// The assets carrying no charge as CSV, one line per asset with the branch,
+/// the last month it carried a charge, the cost and what it is worth now, then
+/// a total line.
+///
+/// The card on the register screen is the list a disposal decision is taken
+/// from; the file is the same list to hand to whoever signs it off.
+String writtenOffCsv(WrittenOff writtenOff) {
+  final buffer = StringBuffer(
+      'code,name,branch,last_charged,cost,net_book_value\n');
+  for (final item in writtenOff.items) {
+    buffer.writeln('"${item.code.replaceAll('"', '""')}",'
+        '"${item.name.replaceAll('"', '""')}",'
+        '"${item.branch.replaceAll('"', '""')}",'
+        '${_csvMonth(item.lastMonth)},'
+        '${item.cost.toStringAsFixed(2)},'
+        '${item.netBookValue.toStringAsFixed(2)}');
+  }
+  buffer.writeln('total,,,${writtenOff.cost.toStringAsFixed(2)},'
+      '${writtenOff.netBookValue.toStringAsFixed(2)}');
+  return buffer.toString();
+}
+
+String _csvMonth(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
+    '${d.month.toString().padLeft(2, '0')}';
