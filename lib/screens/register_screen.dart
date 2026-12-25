@@ -521,8 +521,27 @@ class _WrittenOffCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Fully depreciated, still held',
-                style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Fully depreciated, still held',
+                      style: theme.textTheme.titleMedium),
+                ),
+                if (result.count > 0)
+                  TextButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(
+                          ClipboardData(text: writtenOffCsv(result)));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Written off CSV copied')),
+                      );
+                    },
+                    icon: const Icon(Icons.copy, size: 18),
+                    label: const Text('Copy CSV'),
+                  ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
               result.count == 0
