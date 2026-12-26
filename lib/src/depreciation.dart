@@ -187,3 +187,32 @@ DisposalRecord disposalRecord(
     soldOn: DateTime(soldOn.year, soldOn.month, soldOn.day),
   );
 }
+
+/// Depreciation still to be written off after the month of [asOf] to the end of
+/// the life, so it agrees with the net book value the register shows for that
+/// month.
+///
+/// The net book value says what is left on the books; this says how much of the
+/// charge the remaining months still carry, which is the figure a budget for
+/// next year is built from.
+double chargeLeft(FixedAsset asset, DateTime asOf) {
+  final month = DateTime(asOf.year, asOf.month, 1);
+  var left = 0.0;
+  for (final row in depreciationSchedule(asset)) {
+    if (!row.period.isAfter(month)) continue;
+    left += row.charge;
+  }
+  return _round2(left);
+}
+
+/// How many months of charge the asset still carries after the month of [asOf],
+/// zero once the life has run out.
+int monthsOfChargeLeft(FixedAsset asset, DateTime asOf) {
+  final month = DateTime(asOf.year, asOf.month, 1);
+  var months = 0;
+  for (final row in depreciationSchedule(asset)) {
+    if (!row.period.isAfter(month)) continue;
+    months++;
+  }
+  return months;
+}
