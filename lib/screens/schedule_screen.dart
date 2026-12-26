@@ -58,7 +58,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         const SizedBox(height: 4),
         Text(
           'Cost ${money(asset.cost)} · salvage ${money(asset.salvageValue)} · '
-          '${asset.usefulLifeMonths} months from ${shortDate(asset.acquired)}',
+          '${asset.usefulLifeMonths} months from ${shortDate(asset.acquired)}'
+          '${monthsOfChargeLeft(asset, DateTime.now()) == 0 ? ' · fully depreciated' : ' · ${monthsOfChargeLeft(asset, DateTime.now())} months of charge left, ${money(chargeLeft(asset, DateTime.now()))}'}',
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 12),
