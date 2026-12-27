@@ -55,6 +55,12 @@ class RegisterReport {
       lines.fold(0.0, (sum, l) => sum + l.netBookValue);
 }
 
+/// Depreciation the register still has to charge after [asOf]: the remaining
+/// months of every asset added up, which is the charge the register commits
+/// the branch to over the rest of each asset's life.
+double chargeLeftInRegister(List<FixedAsset> assets, DateTime asOf) =>
+    assets.fold(0.0, (sum, asset) => sum + chargeLeftToDate(asset, asOf));
+
 /// The assets whose code or name contains [query], ignoring case. An empty
 /// query returns every asset, so the search narrows the list without changing
 /// what the register holds or what it totals.
