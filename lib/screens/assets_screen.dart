@@ -49,6 +49,21 @@ class AssetsScreen extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _Stat(
+                label: 'Still to charge',
+                value: money(chargeLeftInRegister(state.assets, state.asOf)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(child: SizedBox()),
+            const SizedBox(width: 12),
+            const Expanded(child: SizedBox()),
+          ],
+        ),
         const SizedBox(height: 20),
         Row(
           children: [
