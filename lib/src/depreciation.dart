@@ -205,6 +205,15 @@ double chargeLeft(FixedAsset asset, DateTime asOf) {
   return _round2(left);
 }
 
+/// Depreciation the asset still carries from the day [asOf] to the end of its
+/// life: the book value on that day less the salvage value, which is what the
+/// remaining months will write off. The register's own figures reconcile with
+/// it, since the book value and the salvage value are both on the same screen.
+double chargeLeftToDate(FixedAsset asset, DateTime asOf) {
+  final left = bookValueOnDate(asset, asOf) - asset.salvageValue;
+  return _round2(left > 0 ? left : 0);
+}
+
 /// How many months of charge the asset still carries after the month of [asOf],
 /// zero once the life has run out.
 int monthsOfChargeLeft(FixedAsset asset, DateTime asOf) {
