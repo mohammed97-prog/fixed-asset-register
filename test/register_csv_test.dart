@@ -26,11 +26,19 @@ void main() {
     final csv = registerCsv(registerReport(assets, DateTime(2026, 7, 31)));
     final lines = csv.trim().split('\n');
     expect(lines.first,
-        'code,name,branch,cost,accumulated,net_book_value');
+        'code,name,branch,cost,accumulated,net_book_value,still_to_charge');
     expect(lines.length, 4);
     // Seven months to 31 July: the van loses 2000 a month, the safe 100.
     expect(lines.last,
-        'total,,,132000.00,14700.00,117300.00');
+        'total,,,132000.00,14700.00,117300.00,117300.00');
+  });
+
+  test('each line carries what the asset still has to charge', () {
+    final csv = registerCsv(registerReport(assets, DateTime(2026, 7, 31)));
+    final lines = csv.trim().split('\n');
+    // The van is worth 106,000 on 31 July with nothing left to salvage.
+    expect(lines[1].endsWith(',106000.00'), isTrue);
+    expect(lines[2].endsWith(',11300.00'), isTrue);
   });
 
   test('a name or branch with a comma is quoted', () {
