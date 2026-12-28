@@ -10,6 +10,7 @@ class RegisterLine {
     required this.cost,
     required this.accumulated,
     required this.netBookValue,
+    required this.stillToCharge,
   });
 
   final String code;
@@ -22,6 +23,10 @@ class RegisterLine {
   final double cost;
   final double accumulated;
   final double netBookValue;
+
+  /// Depreciation this asset still carries from the report date to the end of
+  /// its life: the book value on the date less the salvage value.
+  final double stillToCharge;
 }
 
 /// What one branch holds at the report date: how many assets, what they cost
@@ -53,6 +58,10 @@ class RegisterReport {
       lines.fold(0.0, (sum, l) => sum + l.accumulated);
   double get totalNetBookValue =>
       lines.fold(0.0, (sum, l) => sum + l.netBookValue);
+
+  /// The remaining depreciation of every asset in the report added up.
+  double get totalStillToCharge =>
+      _round2(lines.fold(0.0, (sum, l) => sum + l.stillToCharge));
 }
 
 /// Depreciation the register still has to charge after [asOf]: the remaining
@@ -91,6 +100,7 @@ RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf,
       cost: asset.cost,
       accumulated: _round2(asset.cost - netBookValue),
       netBookValue: netBookValue,
+      stillToCharge: chargeLeftToDate(asset, asOf),
     ));
   }
   lines.sort((a, b) => a.code.compareTo(b.code));
@@ -202,19 +212,22 @@ String disposalsCsv(List<DisposalRecord> records) {
 /// a total line, so the file a spreadsheet gets carries the same figures the
 /// report shows. Names and branches are quoted because either can hold a comma.
 String registerCsv(RegisterReport report) {
-  final buffer = StringBuffer('code,name,branch,cost,accumulated,net_book_value\n');
+  final buffer = StringBuffer(
+      'code,name,branch,cost,accumulated,net_book_value,still_to_charge\n');
   for (final line in report.lines) {
     buffer.writeln('${line.code},'
         '"${line.name.replaceAll('"', '""')}",'
         '"${line.branch.replaceAll('"', '""')}",'
         '${line.cost.toStringAsFixed(2)},'
         '${line.accumulated.toStringAsFixed(2)},'
-        '${line.netBookValue.toStringAsFixed(2)}');
+        '${line.netBookValue.toStringAsFixed(2)},'
+        '${line.stillToCharge.toStringAsFixed(2)}');
   }
   buffer.writeln('total,,,'
       '${report.totalCost.toStringAsFixed(2)},'
       '${report.totalAccumulated.toStringAsFixed(2)},'
-      '${report.totalNetBookValue.toStringAsFixed(2)}');
+      '${report.totalNetBookValue.toStringAsFixed(2)},'
+      '${report.totalStillToCharge.toStringAsFixed(2)}');
   return buffer.toString();
 }
 
