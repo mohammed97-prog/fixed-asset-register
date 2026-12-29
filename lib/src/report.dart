@@ -37,12 +37,16 @@ class BranchTotal {
     required this.assets,
     required this.cost,
     required this.netBookValue,
+    required this.stillToCharge,
   });
 
   final String branch;
   final int assets;
   final double cost;
   final double netBookValue;
+
+  /// The remaining depreciation of the assets this branch holds.
+  final double stillToCharge;
 }
 
 /// The register as the finance team reads it: cost, depreciation to date and
@@ -114,10 +118,13 @@ List<BranchTotal> branchTotals(RegisterReport report) {
   final assets = <String, int>{};
   final cost = <String, double>{};
   final bookValue = <String, double>{};
+  final stillToCharge = <String, double>{};
   for (final line in report.lines) {
     assets[line.branch] = (assets[line.branch] ?? 0) + 1;
     cost[line.branch] = (cost[line.branch] ?? 0) + line.cost;
     bookValue[line.branch] = (bookValue[line.branch] ?? 0) + line.netBookValue;
+    stillToCharge[line.branch] =
+        (stillToCharge[line.branch] ?? 0) + line.stillToCharge;
   }
   final branches = assets.keys.toList()..sort();
   return [
@@ -127,6 +134,7 @@ List<BranchTotal> branchTotals(RegisterReport report) {
         assets: assets[branch]!,
         cost: _round2(cost[branch]!),
         netBookValue: _round2(bookValue[branch]!),
+        stillToCharge: _round2(stillToCharge[branch]!),
       ),
   ];
 }
@@ -478,21 +486,26 @@ WrittenOff writtenOffAt(List<FixedAsset> assets, DateTime asOf) {
 /// is the same figures for a spreadsheet, which is where a branch manager
 /// usually wants them.
 String branchCsv(List<BranchTotal> totals, DateTime asOf) {
-  final buffer = StringBuffer('branch,assets,cost,net_book_value\n');
+  final buffer = StringBuffer(
+      'branch,assets,cost,net_book_value,still_to_charge\n');
   var assets = 0;
   var cost = 0.0;
   var netBookValue = 0.0;
+  var stillToCharge = 0.0;
   for (final total in totals) {
     buffer.writeln('"${total.branch.replaceAll('"', '""')}",'
         '${total.assets},'
         '${total.cost.toStringAsFixed(2)},'
-        '${total.netBookValue.toStringAsFixed(2)}');
+        '${total.netBookValue.toStringAsFixed(2)},'
+        '${total.stillToCharge.toStringAsFixed(2)}');
     assets += total.assets;
     cost += total.cost;
     netBookValue += total.netBookValue;
+    stillToCharge += total.stillToCharge;
   }
   buffer.writeln('total,$assets,'
-      '${cost.toStringAsFixed(2)},${netBookValue.toStringAsFixed(2)}');
+      '${cost.toStringAsFixed(2)},${netBookValue.toStringAsFixed(2)},'
+      '${stillToCharge.toStringAsFixed(2)}');
   return buffer.toString();
 }
 
