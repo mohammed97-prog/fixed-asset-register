@@ -139,6 +139,25 @@ List<BranchTotal> branchTotals(RegisterReport report) {
   ];
 }
 
+/// The remaining depreciation as a fixed width text table, one line per asset
+/// with what it still has to charge, then the total: the sheet the finance team
+/// keeps beside the register when it budgets the next year's charge.
+String formatChargeLeftReport(RegisterReport report) {
+  final buffer = StringBuffer()
+    ..writeln('Depreciation still to charge at ${_date(report.asOf)}')
+    ..writeln('Code    Asset                 Branch            Still to charge')
+    ..writeln('------  ------------------  ----------------  ----------------');
+  for (final line in report.lines) {
+    buffer.writeln('${line.code.padRight(6)}  '
+        '${_clip(line.name, 18).padRight(18)}  '
+        '${_clip(line.branch, 16).padRight(16)}  '
+        '${_money(line.stillToCharge)}');
+  }
+  buffer.writeln('Total'.padRight(6) + '  ' + ' '.padRight(18) + '  ' +
+      ' '.padRight(16) + '  ' + _money(report.totalStillToCharge));
+  return buffer.toString();
+}
+
 /// The register report as a fixed width text table.
 String formatRegisterReport(RegisterReport report) {
   final buffer = StringBuffer()
