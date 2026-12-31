@@ -139,6 +139,21 @@ List<BranchTotal> branchTotals(RegisterReport report) {
   ];
 }
 
+/// What each asset still has to charge as CSV, with the branch and the total,
+/// so the budget file can be built without retyping the register.
+String chargeLeftCsv(RegisterReport report) {
+  final buffer = StringBuffer('code,name,branch,still_to_charge\n');
+  for (final line in report.lines) {
+    buffer.writeln('${line.code},'
+        '"${line.name.replaceAll('"', '""')}",'
+        '"${line.branch.replaceAll('"', '""')}",'
+        '${line.stillToCharge.toStringAsFixed(2)}');
+  }
+  buffer.writeln('total,,,'
+      '${report.totalStillToCharge.toStringAsFixed(2)}');
+  return buffer.toString();
+}
+
 /// The remaining depreciation as a fixed width text table, one line per asset
 /// with what it still has to charge, then the total: the sheet the finance team
 /// keeps beside the register when it budgets the next year's charge.
