@@ -4,7 +4,7 @@ Keeps a bank's fixed asset register and runs the monthly depreciation.
 
 ## Status
 
-The depreciation and reporting logic is finished: 102 tests cover it and pass
+The depreciation and reporting logic is finished: 103 tests cover it and pass
 with `flutter test`. The Flutter app on top of it is built and runs:
 the three tabs below were built and opened in a browser from this source, and
 the add asset dialog was used.
@@ -67,6 +67,8 @@ closes.
   the last month it carried a charge, the cost and what it is worth now, then a
   total line, with a copy button on the card: the list a disposal decision is
   taken from, in the form it is signed off in
+- The printed table ends by saying how many assets have nothing left to
+  charge, so a finished asset is not read as a missing one
 - The still-to-charge figures as CSV, one line per asset with its branch and
   the amount, then the total, for the budget file
 - A printed "Depreciation still to charge" table, one line per asset with its
