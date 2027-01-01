@@ -170,6 +170,9 @@ String formatChargeLeftReport(RegisterReport report) {
   }
   buffer.writeln('Total'.padRight(6) + '  ' + ' '.padRight(18) + '  ' +
       ' '.padRight(16) + '  ' + _money(report.totalStillToCharge));
+  final done = report.lines.where((l) => l.stillToCharge == 0).length;
+  buffer.writeln('$done of ${report.lines.length} assets have nothing left '
+      'to charge');
   return buffer.toString();
 }
 
