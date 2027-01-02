@@ -33,7 +33,9 @@ void main() {
     final text = formatRegisterReport(registerReport(assets, DateTime(2026, 7, 31)));
     final lines = text.trim().split('\n');
     expect(lines.first, 'Fixed asset register at 2026-07-31');
-    expect(lines.length, 6);
+    expect(lines.length, 7);
+    // The salvage line sits above the total, the floor the book value stops at.
+    expect(lines[lines.length - 2].trim().startsWith('Salvage'), isTrue);
     expect(lines.last.trim().startsWith('Total'), isTrue);
     expect(lines.last.contains('123000.00'), isTrue);
   });
