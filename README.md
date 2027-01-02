@@ -67,6 +67,8 @@ closes.
   the last month it carried a charge, the cost and what it is worth now, then a
   total line, with a copy button on the card: the list a disposal decision is
   taken from, in the form it is signed off in
+- The register text report carries the salvage values as their own line above
+  the total, the floor the book value stops at
 - The printed table ends by saying how many assets have nothing left to
   charge, so a finished asset is not read as a missing one
 - The still-to-charge figures as CSV, one line per asset with its branch and
