@@ -11,6 +11,7 @@ class RegisterLine {
     required this.accumulated,
     required this.netBookValue,
     required this.stillToCharge,
+    required this.salvage,
   });
 
   final String code;
@@ -27,6 +28,9 @@ class RegisterLine {
   /// Depreciation this asset still carries from the report date to the end of
   /// its life: the book value on the date less the salvage value.
   final double stillToCharge;
+
+  /// The value the asset is not depreciated below.
+  final double salvage;
 }
 
 /// What one branch holds at the report date: how many assets, what they cost
@@ -62,6 +66,10 @@ class RegisterReport {
       lines.fold(0.0, (sum, l) => sum + l.accumulated);
   double get totalNetBookValue =>
       lines.fold(0.0, (sum, l) => sum + l.netBookValue);
+
+  /// The salvage values of the register added up, the floor the book value
+  /// stops at and the figure "still to charge" is measured against.
+  double get totalSalvage => _round2(lines.fold(0.0, (sum, l) => sum + l.salvage));
 
   /// The remaining depreciation of every asset in the report added up.
   double get totalStillToCharge =>
@@ -105,6 +113,7 @@ RegisterReport registerReport(List<FixedAsset> assets, DateTime asOf,
       accumulated: _round2(asset.cost - netBookValue),
       netBookValue: netBookValue,
       stillToCharge: chargeLeftToDate(asset, asOf),
+      salvage: asset.salvageValue,
     ));
   }
   lines.sort((a, b) => a.code.compareTo(b.code));
@@ -189,6 +198,9 @@ String formatRegisterReport(RegisterReport report) {
         '${_money(line.accumulated)}  '
         '${_money(line.netBookValue)}');
   }
+  buffer.writeln('Salvage'.padRight(6) + '  ' + ' '.padRight(18) + '  ' +
+      ' '.padRight(10) + '  ' + ' '.padRight(13) + '  ' +
+      '${_money(report.totalSalvage)}');
   buffer.writeln('Total'.padRight(6) + '  ' + ' '.padRight(18) + '  '
       '${_money(report.totalCost)}  '
       '${_money(report.totalAccumulated)}  '
